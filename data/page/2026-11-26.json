@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-26",
+  "captured_at_utc": "2026-11-27T09:40:58+00:00",
+  "index_close": "22226.88",
+  "option_details": [
+    [
+      "Short  HANG SENG INDEX 22,600 Call Option",
+      "HKD$-3,016,187,616.00",
+      "-99.75%",
+      "22,600",
+      "1.68%",
+      "11/27/2026",
+      "1",
+      "22,227"
+    ]
+  ],
+  "url": "https://www.globalxetfs.com.hk/funds/covered-call-etf/",
+  "nav_total": "3023768319.45",
+  "html_sha256": "fa65b910ecf17db42c96f41a668e2ac631459951c1e5d987dfa7f72361edee7a"
+}

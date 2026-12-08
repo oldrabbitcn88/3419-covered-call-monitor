@@ -20,6 +20,12 @@ URL = "https://www.globalxetfs.com.hk/funds/covered-call-etf/"
 MULTIPLIER = 50
 INDEX_ETFS = {2800, 2833, 82800, 82833}
 MONEY_MARKET_ETFS = {3137, 9137}
+# BNY’s offshore liquidity matrix identifies these exact Advantage share classes.
+# https://www.bny.com/assets/investments/im/documents/manual/handouts/bnym-offshore-liquidity-matrix.pdf
+MONEY_MARKET_SHARE_CLASSES = {
+    "DRELIQP ID": "IE00B14RXJ38",  # BNY Mellon U.S. Dollar Liquidity Fund
+    "DREUSTP ID": "IE00B14RXK43",  # BNY Mellon U.S. Treasury Fund
+}
 INDEX_NAME = r"(?:HSI|HANG SENG (?:INDEX|IDX))"
 HOLDING_CALL = re.compile(
     rf"CALL {INDEX_NAME}(?: WEEKLY)?(?: OPT(?:ION)?S?)? (\d{{2}}/\d{{2}}/\d{{2}}) ([\d,]+)", re.I
@@ -72,6 +78,11 @@ def positions(rows, as_of):
             if quantity >= 0 or quantity != quantity.to_integral_value() or option[1] < as_of:
                 raise ValueError(f"Invalid short call position: {name}")
             options[option] -= quantity
+        elif ticker in MONEY_MARKET_SHARE_CLASSES:
+            quantity, market_value = number(qty), number(value)
+            if quantity < 0 or market_value < 0:
+                raise ValueError(f"Invalid long money market fund position: {name}, {ticker}")
+            totals["cash"] += market_value
         elif equity_code:
             code = int(equity_code[1])
             if number(qty) < 0 or number(value) < 0:

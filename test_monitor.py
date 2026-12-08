@@ -45,6 +45,24 @@ class HoldingsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unclassified fund"):
             positions([["UNKNOWN ETF", "2999 HK", "", "100", "1", "100", ""]], DAY)
 
+    def test_bny_exact_share_classes_are_cash_only(self):
+        rows = [
+            ["BNYM-USD LIQ-ADVANT", "DRELIQP ID", "", "1", "10", "78.40", ""],
+            ["BNYM-US TREASURY-ADVANT", "DREUSTP ID", "", "1", "20", "78.39", ""],
+            ["HSBC HOLDINGS PLC", "5 HK", "", "100", "1", "100", ""],
+        ]
+        totals, options = positions(rows, DAY)
+        self.assertEqual(totals["cash"], Decimal("156.79"))
+        self.assertEqual(totals["equity"] + totals["index_etf"] + totals["futures"], 100)
+        self.assertFalse(options)
+        for ticker in ("DRELIQH ID", "DRELIQP US", ""):
+            with self.subTest(ticker=ticker), self.assertRaisesRegex(ValueError, "Unclassified position"):
+                positions([[rows[0][0], ticker, *rows[0][2:]]], DAY)
+        for quantity, value in (("-1", "78.40"), ("10", "-1")):
+            with self.subTest(quantity=quantity, value=value), self.assertRaisesRegex(ValueError, "Invalid long money market fund"):
+                positions([[*rows[0][:4], quantity, value, ""]], DAY)
+
+
 
 if __name__ == "__main__":
     unittest.main()
