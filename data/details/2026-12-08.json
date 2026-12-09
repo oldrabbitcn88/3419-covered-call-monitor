@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-08",
+  "captured_at_utc": "2026-12-09T06:14:14.557714+00:00",
+  "index_close": "22552.78",
+  "option_details": [
+    [
+      "Short  HSI WEEKLY OPTI 22,550 Call Option",
+      "HKD$-3,042,370,022.00",
+      "-99.41%",
+      "22,550",
+      "0%",
+      "12/11/2026",
+      "3",
+      "22,553"
+    ]
+  ],
+  "url": "https://www.globalxetfs.com.hk/funds/covered-call-etf/",
+  "nav_total": "3060281299.02",
+  "holdings_normalizations": [
+    {
+      "name": "ALIBABA HEALTH INFORMATION T",
+      "ticker": "241 HK",
+      "exchange": "Hong Kong",
+      "basis": "2026-12-07 issuer holdings (same name and quantity); HKEX stock code 00241"
+    }
+  ]
+}

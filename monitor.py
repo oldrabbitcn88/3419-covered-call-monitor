@@ -199,6 +199,18 @@ def save_observation(data, html, captured_at):
     }
     if nav is not None:
         metadata["nav_total"] = str(nav)
+    # Issuer snapshot is archived verbatim. Normalize this corroborated row
+    # only in the canonical holdings CSV consumed by analysis and the ATM panel.
+    dec8_ali_health = [
+        "ALIBABA HEALTH INFORMATION T", "", "", "2.7", "864,833", "2,335,049.10", "0.08",
+    ]
+    if day == "2026-12-08" and holdings.count(dec8_ali_health) == 1:
+        row = holdings.index(dec8_ali_health)
+        holdings[row] = [holdings[row][0], "241 HK", "Hong Kong", *holdings[row][3:]]
+        metadata["holdings_normalizations"] = [{
+            "name": dec8_ali_health[0], "ticker": "241 HK", "exchange": "Hong Kong",
+            "basis": "2026-12-07 issuer holdings (same name and quantity); HKEX stock code 00241",
+        }]
     holdings_content = csv_bytes([header, *holdings])
     holdings_file = data / "holdings" / f"{day}.csv"
     details_file = data / "details" / f"{day}.json"
