@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-09",
+  "captured_at_utc": "2026-12-10T04:09:24.023965+00:00",
+  "index_close": "22443.29",
+  "option_details": [
+    [
+      "Short  HSI WEEKLY OPTI 22,550 Call Option",
+      "HKD$-3,027,599,821.00",
+      "-99.08%",
+      "22,550",
+      "0.48%",
+      "12/11/2026",
+      "2",
+      "22,443"
+    ]
+  ],
+  "url": "https://www.globalxetfs.com.hk/funds/covered-call-etf/",
+  "nav_total": "3055742587.05",
+  "html_sha256": "fdd2cefb83c682455ad12fe6a130d6e4c2411ba521f5243a088a08fddb8ef525"
+}
