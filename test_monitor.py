@@ -1,9 +1,14 @@
+import json
+import tempfile
 import unittest
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from decimal import Decimal
+from pathlib import Path
+from unittest.mock import patch
 
-from hkex_calendar import HK, expected_date, is_session
-from monitor import positions, reconcile
+import monitor
+from hkex_calendar import HK, expected_date, is_session, session_on_or_before
+from monitor import positions, reconcile, save_observation
 
 DAY = date(2026, 11, 18)
 INDEX = Decimal("23294.75")
@@ -23,6 +28,27 @@ class HoldingsTest(unittest.TestCase):
         self.assertEqual(expected_date(datetime(2026, 11, 23, 18, tzinfo=HK)), date(2026, 11, 20))
         self.assertFalse(is_session(date(2026, 4, 7)))
         self.assertEqual(expected_date(datetime(2026, 4, 8, 18, tzinfo=HK)), date(2026, 4, 2))
+
+    def test_holiday_dated_holdings_archive_as_prior_session(self):
+        self.assertEqual(session_on_or_before(date(2026, 12, 25)), date(2026, 12, 24))
+        self.assertEqual(session_on_or_before(date(2027, 1, 1)), date(2026, 12, 31))
+        index = Decimal("22697.41")
+        holdings = [
+            ["HSBC HOLDINGS PLC", "5 HK", "", "100", "1", "100", ""],
+            ["CALL HSI OPTIONS 12/30/26 22,000", "", "", "1", "-1", "-50", ""],
+        ]
+        option_rows = [["Short HSI OPTIONS 22,000 Call Option", str(-index * 50),
+                        "-1%", "22000", "2.6%", "12/30/2026", "5", "22,697"]]
+        parsed = (date(2026, 12, 25), ["Name"] * 7, holdings, index, option_rows, None)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(monitor, "parse_page", return_value=parsed):
+            data = Path(tmp)
+            observed = save_observation(data, b"<html></html>", datetime(2026, 12, 28, tzinfo=timezone.utc))
+            self.assertEqual(observed, date(2026, 12, 24))
+            self.assertTrue((data / "holdings" / "2026-12-24.csv").exists())
+            details = json.loads((data / "details" / "2026-12-24.json").read_text())
+            self.assertEqual(details["date"], "2026-12-24")
+            self.assertEqual(details["issuer_as_of"], "2026-12-25")
+            self.assertIn("2026-12-24,", (data / "coverage.csv").read_text(encoding="utf-8-sig"))
 
     def test_swapped_option_notionals_fail_even_when_total_matches(self):
         other = ("HSI", EXPIRY, Decimal("24000"), "short_call")

@@ -26,6 +26,10 @@ def prior_session(day):
     return day
 
 
+def session_on_or_before(day):
+    return day if is_session(day) else prior_session(day)
+
+
 def expected_date(captured_at):
     local = captured_at.astimezone(HK)
     today = local.date()

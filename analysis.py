@@ -42,9 +42,12 @@ def report(data, through):
         with (data / "holdings" / f"{day}.csv").open(encoding="utf-8-sig", newline="") as handle:
             holdings = [row for row in csv.reader(handle) if row][1:]
         details = json.loads((data / "details" / f"{day}.json").read_text(encoding="utf-8"))
-        totals, legs = positions(holdings, day)
+        # Option DTE in the disclosure is counted from the issuer's stated
+        # date, which may be a holiday mapped back to this session.
+        issuer_day = date.fromisoformat(details.get("issuer_as_of", day.isoformat()))
+        totals, legs = positions(holdings, issuer_day)
         spot = number(details["index_close"])
-        official = reconcile(legs, details["option_details"], spot, day)
+        official = reconcile(legs, details["option_details"], spot, issuer_day)
         long_exposure = totals["equity"] + totals["index_etf"] + totals["futures"]
         qty = sum(legs.values())
         expiries = {expiry for _, expiry, _, _ in legs}

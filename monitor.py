@@ -14,7 +14,7 @@ from pathlib import Path
 import requests
 from bs4 import BeautifulSoup
 
-from hkex_calendar import HK, expected_date, is_session
+from hkex_calendar import HK, expected_date, session_on_or_before
 
 URL = "https://www.globalxetfs.com.hk/funds/covered-call-etf/"
 MULTIPLIER = 50
@@ -189,12 +189,17 @@ def archive(directory, label, html, metadata):
 
 def save_observation(data, html, captured_at):
     as_of, header, holdings, index, option_rows, nav = parse_page(html)
-    if not is_session(as_of) or as_of > captured_at.astimezone(HK).date():
+    if as_of > captured_at.astimezone(HK).date():
         raise ValueError(f"Invalid holdings date: {as_of}")
-
-    day = as_of.isoformat()
+    # The issuer sometimes dates a snapshot on a market holiday (e.g. the
+    # 24 Dec half-day close labelled 25 Dec). Archive it under the prior
+    # session, keep the issuer's stated date in metadata, and reconcile
+    # option DTE against the issuer date below.
+    canonical = session_on_or_before(as_of)
+    day = canonical.isoformat()
     metadata = {
-        "date": day, "captured_at_utc": captured_at.isoformat(),
+        "date": day, "issuer_as_of": as_of.isoformat(),
+        "captured_at_utc": captured_at.isoformat(),
         "index_close": str(index), "option_details": option_rows, "url": URL,
     }
     if nav is not None:
@@ -221,6 +226,8 @@ def save_observation(data, html, captured_at):
             old_holdings = [row for row in csv.reader(handle) if row]
         prior = json.loads(details_file.read_text(encoding="utf-8"))
         related = ("date", "index_close", "option_details")
+        if "issuer_as_of" in prior:
+            related += ("issuer_as_of",)
         if "nav_total" in prior:
             related += ("nav_total",)
         if old_holdings != [header, *holdings] or any(prior[key] != metadata.get(key) for key in related):
@@ -256,7 +263,7 @@ def save_observation(data, html, captured_at):
     writer.writerows(series[key] for key in sorted(series))
     path.write_bytes(buffer.getvalue().encode("utf-8-sig"))
     print(f"{day}: coverage {series[day]['coverage_pct']}%")
-    return as_of
+    return canonical
 
 
 def main():
