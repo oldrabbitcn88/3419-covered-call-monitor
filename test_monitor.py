@@ -90,5 +90,24 @@ class HoldingsTest(unittest.TestCase):
 
 
 
+    def test_rights_entitlement_counts_as_equity(self):
+        row = ["CHINA RESOURCES LAN-RIGHTS22JAN27", "NA", "", "4.94", "65,496", "323,550.24", "0.01%"]
+        totals, options = positions([row], DAY)
+        self.assertEqual(totals["equity"], Decimal("323550.24"))
+        self.assertFalse(options)
+        totals, _ = positions([[row[0], "", *row[2:]]], DAY)
+        self.assertEqual(totals["equity"], Decimal("323550.24"))
+
+    def test_na_ticker_without_rights_name_still_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Unclassified position"):
+            positions([["SOME UNKNOWN SECURITY", "NA", "", "1", "10", "10", ""]], DAY)
+
+    def test_negative_rights_position_rejected(self):
+        row = ["CHINA RESOURCES LAN-RIGHTS22JAN27", "NA", "", "4.94", "65,496", "323,550.24", "0.01%"]
+        for quantity, value in (("-1", "323,550.24"), ("65,496", "-1")):
+            with self.subTest(quantity=quantity, value=value), self.assertRaisesRegex(ValueError, "Invalid long rights position"):
+                positions([[*row[:4], quantity, value, ""]], DAY)
+
+
 if __name__ == "__main__":
     unittest.main()

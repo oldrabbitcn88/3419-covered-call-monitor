@@ -95,6 +95,12 @@ def positions(rows, as_of):
                 raise ValueError(f"Unclassified fund: {name}, {ticker}")
             else:
                 totals["equity"] += number(value)
+        elif ticker in ("", "NA") and re.search(r"-RIGHTS\d{2}[A-Z]{3}\d{2}$", name, re.I):
+            # Rights entitlements (e.g. CHINA RESOURCES LAN-RIGHTS22JAN27, ticker NA)
+            # are equity exposure without a listed code yet.
+            if number(qty) < 0 or number(value) < 0:
+                raise ValueError(f"Invalid long rights position: {name}, {ticker}")
+            totals["equity"] += number(value)
         elif not ticker and re.fullmatch(r"(?:CASH(?: (?:HKD|USD|AND CASH EQUIVALENTS))?|(?:HKD|USD) CASH)", name, re.I):
             totals["cash"] += number(value)
         else:
